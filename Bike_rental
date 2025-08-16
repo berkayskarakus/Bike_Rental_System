@@ -1,0 +1,242 @@
+#include <iostream>
+#include <queue>
+#include <vector>
+#include <mutex>
+#include <condition_variable>
+#include <semaphore>
+#include <map>
+
+class Bike {
+public:
+    std::string color;
+    bool available;
+
+    Bike(std::string c) : color(c), available(true) {}
+};
+
+class BikeRental {
+private:
+    std::vector<Bike> bikes;
+    std::map<std::string, std::queue<int>> waitingUsers; // Renk bazl� bekleme kuyru�u
+    std::mutex bikesMutex;
+    std::condition_variable bikeAvailable;
+    std::counting_semaphore<> bikesSemaphore;
+
+public:
+    BikeRental(int numBikes, std::vector<std::string> colors) : bikesSemaphore(numBikes) {
+        for (const auto& color : colors) {
+            bikes.emplace_back(color);
+        }
+    }
+
+    void rentBike(int userID, const std::string& color) {
+        {
+            std::unique_lock<std::mutex> lock(bikesMutex);
+            waitingUsers[color].push(userID);
+            std::cout << "User " << userID << " is trying to rent a " << color << " bike." << std::endl;
+        }
+
+        bikesSemaphore.acquire(); // ?? Bisiklet varsa devam et, yoksa bekle
+
+        std::unique_lock<std::mutex> lock(bikesMutex);
+        
+        while (true) {
+            if (waitingUsers[color].front() != userID) {
+                bikeAvailable.wait(lock);
+                continue;
+            }
+
+            for (auto& bike : bikes) {
+                if (bike.available && (color == "any" || bike.color == color)) {
+                    bike.available = false;
+                    std::cout << "User " << userID << " rented a " << bike.color << " bike." << std::endl;
+                    waitingUsers[color].pop();
+                    bikeAvailable.notify_all();
+                    return;
+                }
+            }
+
+            // E�er uygun bisiklet bulunamazsa, tekrar bekle
+            bikeAvailable.wait(lock);
+        }
+    }
+
+    void returnBike(int userID, int bikeIdx) {
+        {
+            std::unique_lock<std::mutex> lock(bikesMutex);
+            std::string returnedColor = bikes[bikeIdx].color;
+            bikes[bikeIdx].available = true;
+            std::cout << "User " << userID << " returned a " << returnedColor << " bike." << std::endl;
+        }
+
+        bikesSemaphore.release();
+        bikeAvailable.notify_all();
+    }
+};
+
+#include <iostream>
+#include <queue>
+#include <vector>
+#include <mutex>
+#include <condition_variable>
+#include <semaphore>
+#include <map>
+
+class Bike {
+public:
+    std::string color;
+    bool available;
+
+    Bike(std::string c) : color(c), available(true) {}
+};
+
+class BikeRental {
+private:
+    std::vector<Bike> bikes;
+    std::map<std::string, std::queue<int>> waitingUsers; // Renk bazl� bekleme kuyru�u
+    std::mutex bikesMutex;
+    std::condition_variable bikeAvailable;
+    std::counting_semaphore<> bikesSemaphore;
+
+public:
+    BikeRental(int numBikes, std::vector<std::string> colors) : bikesSemaphore(numBikes) {
+        for (const auto& color : colors) {
+            bikes.emplace_back(color);
+        }
+    }
+
+    void rentBike(int userID, const std::string& color) {
+        {
+            std::unique_lock<std::mutex> lock(bikesMutex);
+            waitingUsers[color].push(userID);
+            std::cout << "User " << userID << " is trying to rent a " << color << " bike." << std::endl;
+        }
+
+        bikesSemaphore.acquire(); // ?? Bisiklet varsa devam et, yoksa bekle
+
+        std::unique_lock<std::mutex> lock(bikesMutex);
+        
+        while (true) {
+            if (waitingUsers[color].front() != userID) {
+                bikeAvailable.wait(lock);
+                continue;
+            }
+
+            for (auto& bike : bikes) {
+                if (bike.available && (color == "any" || bike.color == color)) {
+                    bike.available = false;
+                    std::cout << "User " << userID << " rented a " << bike.color << " bike." << std::endl;
+                    waitingUsers[color].pop();
+                    bikeAvailable.notify_all();
+                    return;
+                }
+            }
+
+            // E�er uygun bisiklet bulunamazsa, tekrar bekle
+            bikeAvailable.wait(lock);
+        }
+    }
+
+    void returnBike(int userID, int bikeIdx) {
+        {
+            std::unique_lock<std::mutex> lock(bikesMutex);
+            std::string returnedColor = bikes[bikeIdx].color;
+            bikes[bikeIdx].available = true;
+            std::cout << "User " << userID << " returned a " << returnedColor << " bike." << std::endl;
+        }
+
+        bikesSemaphore.release();
+        bikeAvailable.notify_all();
+    }
+};
+
+#ifndef BIKE_H
+#define BIKE_H
+
+#include <string>
+
+class Bike {
+public:
+    std::string color; // Bisikletin rengi
+
+    Bike(std::string bikeColor) : color(bikeColor) {} // Constructor
+
+    // Getter veya setter gibi ek fonksiyonlar eklemek isterseniz burada yapabilirsiniz
+};
+
+#endif#include <iostream>
+#include <queue>
+#include <vector>
+#include <mutex>
+#include <condition_variable>
+#include <semaphore>
+#include <map>
+
+class Bike {
+public:
+    std::string color;
+    bool available;
+
+    Bike(std::string c) : color(c), available(true) {}
+};
+
+class BikeRental {
+private:
+    std::vector<Bike> bikes;
+    std::map<std::string, std::queue<int>> waitingUsers; // Renk bazl� bekleme kuyru�u
+    std::mutex bikesMutex;
+    std::condition_variable bikeAvailable;
+    std::counting_semaphore<> bikesSemaphore;
+
+public:
+    BikeRental(int numBikes, std::vector<std::string> colors) : bikesSemaphore(numBikes) {
+        for (const auto& color : colors) {
+            bikes.emplace_back(color);
+        }
+    }
+
+    void rentBike(int userID, const std::string& color) {
+        {
+            std::unique_lock<std::mutex> lock(bikesMutex);
+            waitingUsers[color].push(userID);
+            std::cout << "User " << userID << " is trying to rent a " << color << " bike." << std::endl;
+        }
+
+        bikesSemaphore.acquire(); // ?? Bisiklet varsa devam et, yoksa bekle
+
+        std::unique_lock<std::mutex> lock(bikesMutex);
+        
+        while (true) {
+            if (waitingUsers[color].front() != userID) {
+                bikeAvailable.wait(lock);
+                continue;
+            }
+
+            for (auto& bike : bikes) {
+                if (bike.available && (color == "any" || bike.color == color)) {
+                    bike.available = false;
+                    std::cout << "User " << userID << " rented a " << bike.color << " bike." << std::endl;
+                    waitingUsers[color].pop();
+                    bikeAvailable.notify_all();
+                    return;
+                }
+            }
+
+            // E�er uygun bisiklet bulunamazsa, tekrar bekle
+            bikeAvailable.wait(lock);
+        }
+    }
+
+    void returnBike(int userID, int bikeIdx) {
+        {
+            std::unique_lock<std::mutex> lock(bikesMutex);
+            std::string returnedColor = bikes[bikeIdx].color;
+            bikes[bikeIdx].available = true;
+            std::cout << "User " << userID << " returned a " << returnedColor << " bike." << std::endl;
+        }
+
+        bikesSemaphore.release();
+        bikeAvailable.notify_all();
+    }
+};
+
